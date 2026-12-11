@@ -1,0 +1,158 @@
+---
+title: "Performance Optimization of causality_pred()"
+author: "Soumayyah Gaujee"
+format:
+  html:
+    toc: true
+    number-sections: true
+    embed-resources: true
+    code-fold: false
+execute:
+  echo: true
+---
+
+# Introduction and Objective
+
+The objective of this assignment is to investigate the
+computational performance of the `causality_pred()`
+function from the `funtimes` R package.
+
+This function performs an out-of-sample Granger
+causality test to determine whether past observations
+of one time series improve the prediction of another
+time series.
+
+The main objectives are to develop optimized
+implementations, verify numerical equivalence,
+evaluate robustness, and quantify performance gains.
+
+# Baseline Setup
+
+## Required packages
+
+```{r}
+library(funtimes)
+library(profvis)
+library(bench)
+
+packageVersion("funtimes")
+```
+
+## Simulated dataset
+
+A reproducible dataset consisting of two time series
+was generated. The explanatory variable x follows
+an autoregressive process, while the dependent
+variable y depends on its previous observation
+and the previous observation of x.
+
+```{r}
+set.seed(123)
+
+n <- 500
+
+x <- as.numeric(
+  arima.sim(
+    model = list(ar = 0.6),
+    n = n
+  )
+)
+
+y <- numeric(n)
+y[1] <- rnorm(1)
+
+for (i in 2:n) {
+  y[i] <- 0.5 * y[i - 1] +
+    0.4 * x[i - 1] +
+    rnorm(1)
+}
+
+D <- cbind(y = y, x = x)
+
+head(D)
+```
+
+## Visualization of the simulated time series
+
+```{r}
+#| fig-width: 8
+#| fig-height: 5
+
+matplot(
+  D,
+  type = "l",
+  lty = 1,
+  col = c("steelblue", "darkorange"),
+  xlab = "Time",
+  ylab = "Simulated values",
+  main = "Simulated time series"
+)
+
+legend(
+  "topright",
+  legend = c("y", "x"),
+  col = c("steelblue", "darkorange"),
+  lty = 1,
+  bty = "n"
+)
+```
+
+## Original function
+
+The original CRAN implementation was evaluated
+using 50 bootstrap simulations and a maximum
+lag order of five. Single-core execution was
+selected to establish an initial baseline.
+
+```{r}
+set.seed(123)
+
+original_result <- funtimes::causality_pred(
+  y = D,
+  cause = "x",
+  lag.max = 5,
+  B = 50L,
+  cl = 1L
+)
+
+original_result
+```
+
+## Interpretation of baseline results
+
+All four bootstrap p-values were below the 0.05
+significance threshold in the initial simulation.
+
+The function selected a lag order of one for both
+variables, consistent with the autoregressive
+structure used to generate the simulated dataset.
+
+These preliminary results establish a reproducible
+reference for evaluating subsequent optimizations.
+A larger number of bootstrap simulations will be
+used during performance benchmarking.
+
+# Baseline Profiling
+
+# Bottleneck Diagnosis
+
+# Intermediate Single-Core Optimization
+
+# Final Optimization
+
+# Numerical Equivalence Testing
+
+# Defensive Edge-Case Testing
+
+# Performance Benchmarking
+
+# Discussion and Conclusion
+
+# Session Information
+
+```{r}
+sessionInfo()
+```
+
+install.packages(c("profvis", "bench", "knitr", "rmarkdown"))
+
