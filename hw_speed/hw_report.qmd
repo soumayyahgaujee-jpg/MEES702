@@ -216,6 +216,14 @@ The proposed optimization strategy is therefore to reduce redundant matrix const
 
 # Intermediate Single-Core Optimization
 
+The first optimization targeted redundant predictor matrix construction within the forecasting and bootstrap loops. In the original implementation, the full and restricted predictor matrices were repeatedly constructed using `cbind()` for each forecasting iteration, even though the predictor values remained unchanged across bootstrap replicates.
+
+In the intermediate implementation, these predictor matrices were computed outside the loops and reused throughout the forecasting procedure. The parallel and sequential bootstrap implementations were also consolidated into a shared function to reduce code duplication.
+
+Numerical equivalence was assessed using a fixed random seed of 123. Both the baseline dataset (500 observations and 50 bootstrap replicates) and the computationally intensive dataset (1,500 observations and 200 bootstrap replicates) returned `TRUE` when compared with the original CRAN implementation using `all.equal()`.
+
+The intermediate implementation completed the computationally intensive workload in 24.796 seconds, with a user CPU time of 22.647 seconds and a system CPU time of 1.407 seconds. Formal performance comparisons will be conducted using `bench::mark()` under identical execution conditions.
+
 # Final Optimization
 
 # Numerical Equivalence Testing
