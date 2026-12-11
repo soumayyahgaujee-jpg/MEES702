@@ -226,6 +226,18 @@ The intermediate implementation completed the computationally intensive workload
 
 # Final Optimization
 
+The final optimization targeted repeated QR decompositions within the expanding-window forecasting procedure. Although the bootstrap response variable changes across replicates, the predictor matrices remain fixed for each forecasting window. 
+
+The optimized implementation computes and stores the QR decompositions of both the full and restricted predictor matrices for each forecasting window. Regression coefficients are subsequently calculated using `qr.coef()`, allowing the stored decompositions to be reused across bootstrap replicates.
+
+For the computationally intensive dataset containing 1,500 observations, 450 testing observations, and 200 bootstrap replicates, the number of forecasting QR decompositions was theoretically reduced from 180,900 to 900, representing a reduction of approximately 99.50%.
+
+Preliminary timing results showed that the final implementation completed the workload in 9.986 seconds, compared with 24.796 seconds for the intermediate implementation. This corresponds to a 2.48-fold speedup and a 59.73% reduction in elapsed execution time.
+
+Numerical equivalence with the original CRAN implementation was confirmed for the computationally intensive dataset using a fixed random seed and `all.equal()`, which returned `TRUE`.
+
+The optimization was achieved through algorithmic improvements rather than additional computational resources, as both implementations were executed using a single CPU core. A potential trade-off is the additional memory required to store the QR decompositions, which will be evaluated during formal benchmarking.
+
 # Numerical Equivalence Testing
 
 # Defensive Edge-Case Testing
