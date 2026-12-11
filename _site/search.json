@@ -26,5 +26,47 @@
     "title": "Session 2: Interactive Report",
     "section": "Chesapeake Biological Laboratory Map",
     "text": "Chesapeake Biological Laboratory Map\n\n\nCode\nleaflet() %&gt;%\n   addTiles() %&gt;%  # Default OpenStreetMap base tiles\n   addMarkers(\n       lng = -76.4533, \n       lat = 38.3191, \n       popup = \"UMCES - Chesapeake Biological Laboratory\"\n )\n\n\n\n\n\n\n\n\nFigure 2: Location of UMCES Chesapeake Biological Laboratory."
+  },
+  {
+    "objectID": "hw_speed/hw_report.html",
+    "href": "hw_speed/hw_report.html",
+    "title": "Performance Optimization of causality_pred()",
+    "section": "",
+    "text": "The objective of this assignment is to investigate the computational performance of the causality_pred() function from the funtimes R package.\nThis function performs an out-of-sample Granger causality test to determine whether past observations of one time series improve the prediction of another time series.\nThe main objectives are to develop optimized implementations, verify numerical equivalence, evaluate robustness, and quantify performance gains."
+  },
+  {
+    "objectID": "hw_speed/hw_report.html#required-packages",
+    "href": "hw_speed/hw_report.html#required-packages",
+    "title": "Performance Optimization of causality_pred()",
+    "section": "2.1 Required packages",
+    "text": "2.1 Required packages\n\nlibrary(funtimes)\nlibrary(profvis)\nlibrary(bench)\n\npackageVersion(\"funtimes\")\n\n[1] '10.0'"
+  },
+  {
+    "objectID": "hw_speed/hw_report.html#simulated-dataset",
+    "href": "hw_speed/hw_report.html#simulated-dataset",
+    "title": "Performance Optimization of causality_pred()",
+    "section": "2.2 Simulated dataset",
+    "text": "2.2 Simulated dataset\nA reproducible dataset consisting of two time series was generated. The explanatory variable x follows an autoregressive process, while the dependent variable y depends on its previous observation and the previous observation of x.\n\nset.seed(123)\n\nn &lt;- 500\n\nx &lt;- as.numeric(\n  arima.sim(\n    model = list(ar = 0.6),\n    n = n\n  )\n)\n\ny &lt;- numeric(n)\ny[1] &lt;- rnorm(1)\n\nfor (i in 2:n) {\n  y[i] &lt;- 0.5 * y[i - 1] +\n    0.4 * x[i - 1] +\n    rnorm(1)\n}\n\nD &lt;- cbind(y = y, x = x)\n\nhead(D)\n\n               y           x\n[1,]  0.20559750  0.62275042\n[2,] -0.26453692 -0.18219088\n[3,] -0.93994407  1.67759861\n[4,]  0.06926462  1.50440964\n[5,]  0.94641315 -1.06397137\n[6,] -0.99206233  0.06297308"
+  },
+  {
+    "objectID": "hw_speed/hw_report.html#visualization-of-the-simulated-time-series",
+    "href": "hw_speed/hw_report.html#visualization-of-the-simulated-time-series",
+    "title": "Performance Optimization of causality_pred()",
+    "section": "2.3 Visualization of the simulated time series",
+    "text": "2.3 Visualization of the simulated time series\n\nmatplot(\n  D,\n  type = \"l\",\n  lty = 1,\n  col = c(\"steelblue\", \"darkorange\"),\n  xlab = \"Time\",\n  ylab = \"Simulated values\",\n  main = \"Simulated time series\"\n)\n\nlegend(\n  \"topright\",\n  legend = c(\"y\", \"x\"),\n  col = c(\"steelblue\", \"darkorange\"),\n  lty = 1,\n  bty = \"n\"\n)"
+  },
+  {
+    "objectID": "hw_speed/hw_report.html#original-function",
+    "href": "hw_speed/hw_report.html#original-function",
+    "title": "Performance Optimization of causality_pred()",
+    "section": "2.4 Original function",
+    "text": "2.4 Original function\nThe original CRAN implementation was evaluated using 50 bootstrap simulations and a maximum lag order of five. Single-core execution was selected to establish an initial baseline.\n\nset.seed(123)\n\noriginal_result &lt;- funtimes::causality_pred(\n  y = D,\n  cause = \"x\",\n  lag.max = 5,\n  B = 50L,\n  cl = 1L\n)\n\noriginal_result\n\n$stat\n                MSEt      MSEcor        OOSF          EN\nstat_obs -1.68151064 -1.65836532 14.86177560 17.42487180\np_boot    0.01960784  0.03921569  0.01960784  0.01960784\n\n$cause\n[1] \"x\"\n\n$p\n[1] 1 1"
+  },
+  {
+    "objectID": "hw_speed/hw_report.html#interpretation-of-baseline-results",
+    "href": "hw_speed/hw_report.html#interpretation-of-baseline-results",
+    "title": "Performance Optimization of causality_pred()",
+    "section": "2.5 Interpretation of baseline results",
+    "text": "2.5 Interpretation of baseline results\nAll four bootstrap p-values were below the 0.05 significance threshold in the initial simulation.\nThe function selected a lag order of one for both variables, consistent with the autoregressive structure used to generate the simulated dataset.\nThese preliminary results establish a reproducible reference for evaluating subsequent optimizations. A larger number of bootstrap simulations will be used during performance benchmarking."
   }
 ]
