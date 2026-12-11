@@ -133,8 +133,86 @@ A larger number of bootstrap simulations will be
 used during performance benchmarking.
 
 # Baseline Profiling
+## Computationally intensive example
+
+A larger simulated dataset was generated to investigate
+the computational performance of the original function
+under a heavier workload.
+
+The dataset contains 1,500 observations. Independent
+lag selection is enabled, with a maximum lag order of
+10 and 200 bootstrap simulations.
+
+```{r}
+set.seed(456)
+
+n_heavy <- 1500
+
+x_heavy <- as.numeric(
+  arima.sim(
+    model = list(ar = 0.6),
+    n = n_heavy
+  )
+)
+
+y_heavy <- numeric(n_heavy)
+y_heavy[1] <- rnorm(1)
+
+for (i in 2:n_heavy) {
+  y_heavy[i] <- 0.5 * y_heavy[i - 1] +
+    0.4 * x_heavy[i - 1] +
+    rnorm(1)
+}
+
+D_heavy <- cbind(
+  y = y_heavy,
+  x = x_heavy
+)
+
+dim(D_heavy)
+```
+## Profiling the original implementation
+
+The original implementation was profiled using the
+`profvis` package to identify computational bottlenecks.
+
+Single-core execution was selected to examine CPU time
+and memory allocation without the additional overhead
+of parallel worker processes.
+
+```{r}
+#| eval: false
+
+profile_original <- profvis({
+
+  set.seed(123)
+
+  funtimes::causality_pred(
+    y = D_heavy,
+    cause = "x",
+    lag.max = 10,
+    p.free = TRUE,
+    B = 200L,
+    cl = 1L
+  )
+
+}, interval = 0.01)
+
+profile_original
+```
+
+![Flame graph of the original implementation.](figures/baseline_profile.png)
 
 # Bottleneck Diagnosis
+The original implementation was profiled using a simulated dataset containing 1,500 observations, 200 bootstrap replicates, a maximum lag order of 10, and single-core execution. Profiling was conducted using a sampling interval of 10 ms.
+
+The total profiling duration was 26.89 seconds, of which 24.87 seconds were attributed to `causality_pred()`. The function accumulated approximately 22,567.7 MB of memory allocations during execution. This represents cumulative memory allocation rather than simultaneous RAM usage.
+
+The profiling results revealed that the outer `sapply()` accounted for approximately 99.80% of the function's execution time. The nested `sapply()` accounted for 96.30% of execution time and 97.68% of cumulative memory allocation.
+
+Inspection of the original source code revealed repeated construction of predictor matrices and repeated linear regression fitting within the forecasting and bootstrap loops. Because the predictor matrices remain unchanged across bootstrap replicates, these operations represent potential opportunities for computational optimization.
+
+The proposed optimization strategy is therefore to reduce redundant matrix construction and investigate whether regression decompositions can be reused without altering the statistical results.
 
 # Intermediate Single-Core Optimization
 
@@ -153,6 +231,4 @@ used during performance benchmarking.
 ```{r}
 sessionInfo()
 ```
-
-install.packages(c("profvis", "bench", "knitr", "rmarkdown"))
 
