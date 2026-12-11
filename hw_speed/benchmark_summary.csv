@@ -1,0 +1,4 @@
+"Implementation","Median_seconds","Iterations_per_second","Memory_bytes","Garbage_collections"
+"Original",35.89446525,0.0235760940564863,31035510832,178
+"Intermediate",24.284394792,0.0413167579125507,24560684360,141
+"Final",12.868864125,0.0842321252060002,18177062128,115
